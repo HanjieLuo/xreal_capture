@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="302" viewBox="0 0 820 302" role="img" aria-labelledby="title desc">
+  <title id="title">从一个 macOS 单眼视频缓冲区到两个文件</title>
+  <desc id="desc">前 240 行每行取 1280 字节，解扰和重排后保存 PGM。最后一行前 640 字节逐字节追加到 telemetry.bin。每张图的文件路径和遥测偏移由 frames.csv 对应。</desc>
+  <rect width="820" height="302" rx="12" fill="#f7f9fc"/>
+  <g font-family="system-ui, 'PingFang SC', sans-serif" fill="#182b3e">
+    <text x="24" y="34" font-size="21" font-weight="650">一帧视频的两种数据</text>
+    <text x="24" y="61" font-size="15">AVFoundation 每次交付一个 640 × 241 的原生 YUY2 缓冲区，行号从 0 开始。</text>
+    <rect x="24" y="84" width="316" height="92" rx="6" fill="#dceef2" stroke="#82b5c1"/>
+    <text x="41" y="115" font-size="18" font-weight="600">第 0～239 行 · 图像载荷</text>
+    <text x="41" y="145" font-size="15">240 行 × 1,280 字节 = 307,200 字节</text>
+    <rect x="24" y="188" width="316" height="64" rx="6" fill="#f8e9d7" stroke="#d5ac75"/>
+    <text x="41" y="214" font-size="17" font-weight="600">第 240 行 · 前 640 字节</text>
+    <text x="41" y="238" font-size="15">随帧遥测（时间、序号、眼别）</text>
+    <g fill="none" stroke="#62788a" stroke-width="2">
+      <path d="M351 130H415m-8 -5 8 5 -8 5 M351 221H415m-8 -5 8 5 -8 5"/>
+    </g>
+    <text x="437" y="117" font-size="17" font-weight="600">解扰、按眼别摆正 → 单眼 PGM 图像</text>
+    <text x="437" y="146" font-size="15">480 × 640，8 位灰度，每张一个文件</text>
+    <text x="437" y="214" font-size="17" font-weight="600">按接收顺序追加 → telemetry.bin</text>
+    <text x="437" y="239" font-size="15">每个已保存的单眼帧占 640 字节</text>
+    <text x="24" y="283" font-size="15">frames.csv 的同一行用 filename 指向图像，用 telemetry_offset 指向对应的遥测。</text>
+  </g>
+</svg>
