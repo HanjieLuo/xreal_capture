@@ -6,6 +6,14 @@
 
 需要 macOS 14 或以上、Xcode Command Line Tools 和 CMake。用支持数据传输的 USB-C 线直连眼镜，首次打开时允许相机访问。项目自带 Dear ImGui。
 
+在项目根目录运行脚本，构建 Release 版本并启动采集器。
+
+```sh
+./build_and_run.sh
+```
+
+也可以在项目根目录逐条运行构建和启动命令。
+
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
@@ -242,9 +250,11 @@ print(left["filename"], right["filename"])  # cam0/131700842687.pgm cam1/1317008
 
 Mac 收到一张单眼图像后，在该帧的 AVFoundation 回调内完成图像解码，随即读取帧附件中的 EXIF 曝光时长。附件缺失或无效时，采集器在同一次回调内查询 UVC 当前曝光设置，再将帧交给录制器。自动曝光可能在图像曝光与查询之间改变，因此控制读数只能反映查询时的设置。用户操作占用 UVC 接口且帧附件缺失时，该帧的曝光时长记为 `-1`。有效时长以 ns 写入 `frames.csv.exposure_duration_ns`，未取得有效值时写 `-1`。[相机回调](src/camera.mm) · [曝光读取](src/exposure.mm)
 
-**帧标记与曝光的关系。** `timestamp_device_ns` 在曝光窗口中的具体位置未知。仅凭它和 `exposure_duration_ns` 无法确定首行曝光的开始、中点或结束时刻。原厂标定中两眼的 `rolling_shutter_time=0` 表示模型采用零行间时差，不能据此定位曝光边界。
+**帧标记与曝光的关系。** 根据相机–IMU 同步标定，`frames.csv` 中每张单眼帧的 `timestamp_device_ns` 标记该眼传感器**整帧开始曝光**的设备时刻。两眼均使用全局快门，同一传感器的所有像素同时开始、同时结束曝光。记帧标记为 `T`，有效的 `exposure_duration_ns` 为 `E`，则整帧的曝光中点为 `T + E/2`，结束时刻为 `T + E`。
 
-![假设曝光时长 6 ms 时，帧标记对应开始、中点或结束的三种时间轴](docs/exposure-timeline.svg)
+![整帧曝光时间轴：first_capture 左眼第 42 号帧的所有像素在帧标记 T 同时开始曝光，2 ms 后到达中点，4 ms 后同时结束曝光](docs/exposure-timeline.svg)
+
+**相机与 IMU 的标定偏移。** 在上述曝光起点约定下，本机标定得到的 `offset_video_imu` 约为 **−1.117089 ms**。左右目转换默认都在 `config.json` 中写入 `"offset_video_imu": -1117089`（ns）。`sensor_data.csv` 保存各传感器原始的 `timestamp_device_ns`。EIS 读取后，将该偏移加到每条 IMU 时间戳上，即将 IMU 采样时刻前移 1,117,089 ns，再与图像曝光中点对齐。[转换脚本](scripts/convert_to_autosync2.py)
 
 ## 4. 从原始字节读取设备时间
 
