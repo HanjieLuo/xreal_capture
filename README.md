@@ -1,18 +1,26 @@
 # XREAL Capture
 
-在 macOS 上采集 XREAL Air 2 Ultra 的双目灰度图像、角速度、加速度、磁场和原厂标定。相机每眼约 30 帧/秒，IMU 约 1,000 条/秒。图像、惯性测量和磁场观测均可按设备时间戳读取。
+**English** | [简体中文](README.zh-CN.md)
 
-## 快速开始
+XREAL Capture records grayscale stereo images, angular velocity, acceleration, magnetic field measurements, and factory calibration data from XREAL Air 2 Ultra glasses on macOS. Each camera delivers about 30 frames per second, and the IMU delivers about 1,000 samples per second. Images, IMU samples, and magnetic field measurements share a device clock, so you can align them by timestamp.
 
-需要 macOS 14 或以上、Xcode Command Line Tools 和 CMake。用支持数据传输的 USB-C 线直连眼镜，首次打开时允许相机访问。项目自带 Dear ImGui。
+## Demo
 
-在项目根目录运行脚本，构建 Release 版本并启动采集器。
+[![Watch the XREAL Capture demo on YouTube](docs/dashboard.png)](https://youtube.com/shorts/26IJASBmoqk?si=nPORZdn7XKEv1ZM4)
+
+[▶ Watch the demo on YouTube](https://youtube.com/shorts/26IJASBmoqk?si=nPORZdn7XKEv1ZM4)
+
+## Quick start
+
+You need macOS 14 or later, the Xcode Command Line Tools, and CMake. Connect the glasses directly to your Mac with a USB-C cable that supports data transfer. Allow camera access when prompted on first launch. The project includes Dear ImGui.
+
+From the project root, run the script to build the Release version and launch the app.
 
 ```sh
 ./build_and_run.sh
 ```
 
-也可以在项目根目录逐条运行构建和启动命令。
+You can also run the build and launch commands individually from the project root.
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -20,162 +28,164 @@ cmake --build build -j
 open build/xreal_capture.app
 ```
 
-**Live** 同屏显示左右眼预览和四张独立图表，分别是角速度（rad/s）、加速度（m/s²）、磁场（µT）、曝光时长（ms）。图表始终排成两行两列，宽屏时位于预览右侧，窄屏或竖屏时位于预览下方。每张图的右上角标注单位和时间窗口，下方显示各条曲线的当前读数。曝光图显示最近 5 秒的读数，左眼用线、右眼用点，`--` 表示当前读数不可用。预览默认与保存的 PGM 同向。勾选 **Rotate preview 180 degrees** 可单独旋转窗口里的画面。点击 **Camera controls** 打开浮层，可切换自动曝光与快门优先、调整曝光和增益。**Timing** 显示设备时间、PTS 和曝光。**Factory calibration** 显示原厂标定，**Device** 显示设备状态与控制读数。[界面截图](docs/dashboard.png)
+**Live** shows previews from both cameras and four charts for angular velocity (rad/s), acceleration (m/s²), magnetic field (µT), and exposure time (ms). The charts form a 2 × 2 grid to the right of the previews in wide windows and below them in narrow or portrait windows. Each chart shows its units and time window in the upper right and the latest readings below the plot. The exposure chart covers the last five seconds, with a line for the left camera and dots for the right. A `--` indicates an unavailable reading.
 
-点击 **Record...** 后，保存窗口默认打开项目的 `data/` 目录，并按日期和时间生成会话名。可以更换目录和名称。点击 **Stop recording** 完成写盘。重新插拔眼镜后，点击 **Reconnect** 连接。
+By default, the previews have the same orientation as the saved PGM images. Select **Rotate preview 180 degrees** to rotate only the previews. Open **Camera controls** to switch between automatic exposure and shutter priority or adjust exposure time and gain. **Timing** shows device time, presentation timestamps (PTS), and exposure. **Factory calibration** shows the factory calibration data, and **Device** shows device status and control readings. [View the dashboard](docs/dashboard.png)
 
-也可以从项目根目录运行以下命令，采集 5 秒。
+Click **Record...** to choose a destination. The save dialog opens in the project's `data/` directory and suggests a session name based on the current date and time. You can change both the directory and the name. Click **Stop recording** to finish writing the session to disk. If you unplug the glasses and plug them back in, click **Reconnect**.
+
+To run a five-second probe with recording enabled, use this command from the project root.
 
 ```sh
 build/xreal_capture.app/Contents/MacOS/xreal_capture --probe 5 --record
 ```
 
-单独使用 `--record` 会将本次录制保存到 `data/xreal-<日期>-<时间>-<毫秒>/`。也可以用 `--record data/session-01` 指定新的会话目录，相对路径从命令行当前目录起算。
+With `--probe`, passing `--record` without a directory saves the session to `data/xreal-<date>-<time>-<milliseconds>/`. To choose a new session directory, use `--record data/session-01`. Relative paths start at the shell's current working directory.
 
-点击 **Record...** 或指定 `--record` 后，程序等待第一张设备时间通过近期 IMU 校验的图像。该帧是录制起点，程序此时创建会话目录。等待期间的图像、IMU 和原始字节只用于实时显示和对时，均不写盘，也不回填。等待时取消会直接结束请求。界面区分等待和正在录制，命令行显示的接收总数包含等待期间的样本。
+After you click **Record...** or pass `--record`, the app waits for the first camera frame whose device timestamp passes a check against a recent IMU sample. That frame marks the start of the recording and triggers creation of the session directory. While waiting, the app uses incoming images, IMU samples, and raw bytes only for live display and clock alignment. It never writes those samples to disk. You can cancel the pending request at any time. The interface shows whether the app is waiting or recording. The command-line totals include samples received while waiting.
 
-录制目录必须是新目录。Ctrl-C 会结束录制并排空写盘队列。`--probe 5` 单独使用时只打印状态，退出码 0 表示双目、IMU、标定都可用，2 表示部分可用或录制结束前仍未通过设备时钟校验。双目 PGM 约占 18.4 MB/s。
+The session directory must be new. Press Ctrl-C to stop recording and flush the write queue. Running `--probe 5` on its own prints status without recording. Exit code `0` means stereo images, IMU samples, and calibration data were all available. Exit code `2` means some of these were unavailable or a recording request was still waiting for clock validation when the probe ended. Stereo PGM images use about 18.4 MB/s.
 
-## 1. 原始数据与解码
+## 1. Raw data and decoding
 
-### 相机 · 一个缓冲区，一张单眼图，一段遥测
+### Camera buffers and frame telemetry
 
-佩戴眼镜时，左侧相机对应 `cam0`，右侧相机对应 `cam1`。两眼共用一条 USB Video Class（UVC）视频流，每个缓冲区只装一只眼的图像。macOS 的 AVFoundation 每次给采集器一个 `640 × 241` 的原生 YUY2 视频缓冲区（Core Video 标识 `yuvs`）。这里的行描述**传输布局**。按下表重排后，最终保存的图像宽 480、高 640。
+From the wearer's perspective, `cam0` is the left camera and `cam1` is the right. Both cameras share a single USB Video Class (UVC) stream. Each buffer holds an image from one camera. AVFoundation delivers a native `640 × 241` YUY2 buffer (Core Video format `yuvs`) on macOS. These dimensions describe the **transport layout**. After decoding, each saved image is 480 pixels wide and 640 pixels high.
 
-![相机缓冲区如何拆成单眼图像和遥测](docs/frame-layout.svg)
+![How a camera buffer splits into a single image and its telemetry](docs/frame-layout.en.svg)
 
-| 缓冲区位置（从 0 开始） | 怎样读取 | 得到什么 |
+| Buffer location (zero-based) | How to read it | Result |
 | --- | --- | --- |
-| 第 0～239 行 | 从每行起点取 1,280 字节，共 307,200 字节。按固定顺序和本帧相位重排 128 个 2,400 字节的块，随后按下方公式将每个像素放入对应眼的 PGM 坐标。 | 一张 8 位灰度鱼眼图，保持像素值和镜头畸变。 |
-| 第 240 行的前 640 字节 | 起点为 `base + 240 × bytesPerRow`。`bytesPerRow` 取自当前缓冲区，可包含内存对齐填充。逐字节复制这段内容为 `m`。 | 本帧的遥测行，即设备随图像传来的时间、序号、眼别等信息。该行其余字节和各行填充跳过。 |
+| Rows 0–239 | Take the first 1,280 bytes of each row for a total of 307,200 bytes. Reorder the 128 blocks of 2,400 bytes each using the fixed permutation and the frame's phase. Map each pixel to PGM coordinates using the formula for its camera below. | One 8-bit grayscale fisheye image with the original pixel values and lens distortion. |
+| First 640 bytes of row 240 | Start at `base + 240 × bytesPerRow`. Use the current buffer's `bytesPerRow`, which can include alignment padding. Copy these 640 bytes verbatim into `m`. | The frame's telemetry, including its timestamp, sequence number, and camera ID. Skip the rest of the row and any row padding. |
 
-本机固件及 macOS 像素格式下，可从 `m` 读出以下字段。保留全部 640 字节便于复核或解码其他字段。完整 UVC 传输帧未落盘。[相机回调](src/camera.mm) · [像素与遥测解码](src/capture.cpp)
+The table below describes the fields decoded from `m` with the firmware and macOS pixel format used for the sample recording. The app saves all 640 bytes for verification and further decoding. It discards the rest of the raw UVC frame after decoding. [Camera callback](src/camera.mm) · [Pixel and telemetry decoder](src/capture.cpp)
 
-| 遥测字节 | 解法 | 含义 |
+| Telemetry bytes | Encoding | Meaning |
 | --- | --- | --- |
-| `m[0:8]` | 小端 64 位无符号整数，单位 ns。 | 该帧的完整设备时间戳。`m[0:5]` 是它的低 40 位。 |
-| `m[18:20]` | 小端 16 位无符号整数。 | 采集器使用的双目配对序号，两眼共享，低 16 位在 65535 之后回到 0。 |
-| `m[51:53]`、`m[53:55]` | 两个小端 16 位整数。 | 转置前的宽 640、高 480。采集器用这两个字段过滤启动时的无效缓冲。 |
-| `m[59]` | 0 对应 cam0（左），1 对应 cam1（右）。 | 同一对的左右眼可以按任意顺序到达。 |
+| `m[0:8]` | Little-endian unsigned 64-bit integer, in ns. | Full device timestamp for this frame. `m[0:5]` holds the low 40 bits. |
+| `m[18:20]` | Little-endian unsigned 16-bit integer. | Stereo sequence number shared by both cameras. The 16-bit value wraps from 65535 to 0. |
+| `m[51:53]`, `m[53:55]` | Two little-endian 16-bit integers. | Width (640) and height (480) before transposition. The app uses these fields to reject invalid buffers at startup. |
+| `m[59]` | 0 for cam0 (left), 1 for cam1 (right). | Identifies the camera. The two frames of a pair can arrive in either order. |
 
-**PGM 的方向与标定。** 佩戴眼镜平视时，图像上方对应场景上方。以 PGM 左上角为原点，列号 `u` 向右增大，行号 `v` 向下增大。解扰后，把 307,200 字节看成 480 行 × 640 列，某字节的行列为 `(r, c)`，从 0 开始计数。两眼的传感器安装方向不同，同一字节位置在各自的 PGM 中按下表定位。
+**PGM orientation and calibration.** When the wearer looks straight ahead with their head level, the top of the image corresponds to the top of the scene. The PGM origin is the upper-left corner. Column `u` increases to the right and row `v` increases downward. After descrambling, treat the 307,200 bytes as 480 rows of 640 columns, with zero-based row and column indices `(r, c)`. The sensors have different mounting orientations, so the mapping depends on the camera.
 
-| 图像 | PGM 像素位置 `(u, v)` | 本机对应的原厂标定 |
+| Camera | PGM pixel `(u, v)` | Factory calibration on the sample device |
 | --- | --- | --- |
-| 左眼 `cam0` | `(r, 639 − c)` | `SLAM_camera.device_1` |
-| 右眼 `cam1` | `(479 − r, c)` | `SLAM_camera.device_2` |
+| Left `cam0` | `(r, 639 − c)` | `SLAM_camera.device_1` |
+| Right `cam1` | `(479 − r, c)` | `SLAM_camera.device_2` |
 
-保存时只重排像素位置，所有 8 位灰度值与鱼眼畸变均保留。对 PGM 应用本机的 `fisheye624` 标定时，可直接使用表中相机的焦距、主点和畸变参数。PGM 本身仍是未经去畸变和双目校正的单眼图。
+Saving an image changes only the pixel positions. It preserves all 8-bit grayscale values and the fisheye distortion. You can apply the `fisheye624` focal lengths, principal point, and distortion coefficients from the corresponding calibration entry directly to each PGM. The images have undergone neither undistortion nor stereo rectification.
 
-**像素格式。** YUY2 载荷中的每个图像字节都是一个灰度像素。采集器读取原生 `yuvs`，以保留这些灰度值。转换为 `2vuy` 会改变部分像素，使高对比度边缘出现锯齿。下图为 `first_capture` 左眼 `seq=42` 同一帧的局部放大。
+**Pixel format.** Each image byte in the YUY2 payload represents one grayscale pixel. The app reads native `yuvs` to preserve these values. Converting to `2vuy` changes some pixels and creates jagged edges in high-contrast areas. The crops below show the same region of the left frame with `seq=42` in `first_capture`.
 
-![同帧边缘对比，左侧 2vuy 可见锯齿，右侧原生 YUY2](docs/pixel-format-comparison.png)
+![Magnified edge from the same frame, with jagged edges in 2vuy on the left and native YUY2 on the right](docs/pixel-format-comparison.png)
 
-**角落黑线。** 以 PGM 左上角为 `(0, 0)`，左眼左下角 `u=0, v=512..639` 和右眼右上角 `u=479, v=0..127` 各有一段 128 像素的黑线（含两端）。它们对应解扰后开头的 128 个零字节。解码器以开头 128 字节亮度总和最小的块作为图像起点。现有数据无法恢复这些位置在该次曝光中的真实亮度，PGM 保留零值。做特征提取时可以用掩膜排除这两段。[解扰实现](src/capture.cpp)
+**Black lines in the corners.** With `(0, 0)` at the upper left, each PGM contains a 128-pixel black line. It runs along the lower left of the left image (`u=0, v=512..639`) and the upper right of the right image (`u=479, v=0..127`), including both endpoints. These pixels correspond to the first 128 zero bytes after descrambling. The decoder selects the block with the lowest sum over its first 128 bytes as the start of the image. The original intensities for that exposure cannot be recovered from the available data, so the PGM retains the zeros. You can mask these pixels during feature extraction. [Descrambling code](src/capture.cpp)
 
-### IMU 与磁力计 · HID 报告格式
+### IMU and magnetometer HID reports
 
-IOKit 从传感器 HID 接口收到报告 `p`。在 `first_capture` 中，每份报告为 512 字节。字节 0～41 包含惯性数据和温度，字节 42～53 及 62 包含磁场数据和更新标志。录制器把完整报告保存到 `imu_reports.bin`。下表的偏移从 0 开始，区间含两端，多字节整数按小端读取。[报告回调](src/hid.mm) · [报告解析](src/capture.cpp)
+IOKit receives report `p` from the sensor's HID interface. Each report in `first_capture` is 512 bytes long. Bytes 0–41 contain inertial measurements and temperature. Bytes 42–53 and byte 62 carry magnetic field data and an update flag. The app saves the full report to `imu_reports.bin`. Byte offsets below are zero-based, ranges include both endpoints, and multibyte integers are little-endian. [Report callback](src/hid.mm) · [Report parser](src/capture.cpp)
 
-| 字节 | 类型与含义 | 解码后的量 |
+| Bytes | Type and meaning | Decoding |
 | --- | --- | --- |
-| 0～1 | 类型标识 `01 02` | 识别 IMU 采样报告。 |
-| 2～3 | 有符号 16 位温度计数 | `25 + 计数 / 132.48`，单位 °C。 |
-| 4～11 | 无符号 64 位设备计数 | IMU 采样时间，单位 ns。 |
-| 12～13、14～17、18～26 | 陀螺仪倍率的 16 位分子和 32 位分母，随后是 X、Y、Z 三个有符号 24 位读数 | 每轴乘以分子/分母，再乘以 `π/180`，得到 rad/s。 |
-| 27～28、29～32、33～41 | 加速度计倍率的 16 位分子和 32 位分母，随后是 X、Y、Z 三个有符号 24 位读数 | 每轴乘以分子/分母，再乘以 `9.80665`，得到 m/s²。 |
-| 42～43、44～47 | 无符号 16 位零点和无符号 32 位分母 | 磁场换算参数。本机样例分别为 32768 和 1024。 |
-| 48～49、50～51、52～53 | 三个无符号 16 位磁场计数，按报告中的轴顺序 X、Y、Z | 各轴磁场强度为 `100 × (计数 − 零点) / 分母`，单位 µT。 |
-| 62 | 磁场更新标志 | 1 表示设备标记本报告含新观测，0 表示没有新的观测标记。 |
+| 0–1 | Report type `01 02` | Identifies an IMU sample report. |
+| 2–3 | Signed 16-bit temperature count | `25 + count / 132.48` in °C. |
+| 4–11 | Unsigned 64-bit device counter | IMU sample time in ns. |
+| 12–13, 14–17, 18–26 | Gyroscope scale as a 16-bit numerator and a 32-bit denominator, followed by signed 24-bit X, Y, Z readings | Multiply each reading by the numerator divided by the denominator, then by `π/180` to obtain rad/s. |
+| 27–28, 29–32, 33–41 | Accelerometer scale as a 16-bit numerator and a 32-bit denominator, followed by signed 24-bit X, Y, Z readings | Multiply each reading by the numerator divided by the denominator, then by `9.80665` to obtain m/s². |
+| 42–43, 44–47 | Unsigned 16-bit zero point and unsigned 32-bit denominator | Magnetic field conversion parameters. The sample device reports 32768 and 1024, respectively. |
+| 48–49, 50–51, 52–53 | Three unsigned 16-bit magnetic field counts in report order (X, Y, Z) | For each axis, compute `100 × (count − zero point) / denominator` in µT. |
+| 62 | Magnetic field update flag | A value of 1 marks a new measurement. A value of 0 means the device has flagged no new measurement. |
 
-角速度和加速度按传感器轴序写入 `imu.csv`，加速度包含重力，读数保留偏置。磁场按报告轴序换算为微特斯拉（µT），每条新观测写入 `mag.csv`。[磁场协议参考](https://github.laiyagushi.com/taowen/ar-glass-lib/blob/main/README.md)
+The app writes angular velocity and acceleration to `imu.csv` in sensor axis order. The readings retain sensor biases, and acceleration includes gravity. It converts magnetic field readings to microteslas (µT) in report axis order and writes each new measurement to `mag.csv`. [Magnetometer protocol reference](https://github.laiyagushi.com/taowen/ar-glass-lib/blob/main/README.md)
 
-### 原厂标定与设备控制
+### Factory calibration and device controls
 
-`factory_calibration.json` 保存眼镜通过 HID 返回的原厂标定文本。相机曝光与增益通过视频控制接口 3 读取和设置。每帧的曝光时长与读取时刻见第 3 节。[标定读取](src/hid.mm) · [曝光读取](src/exposure.mm)
+`factory_calibration.json` contains the factory calibration text returned by the glasses over HID. The app reads and sets camera exposure and gain through UVC VideoControl interface 3. Section 3 explains when the app reads the exposure time for each frame. [Calibration reader](src/hid.mm) · [Exposure reader](src/exposure.mm)
 
-在 **Live → Camera controls** 中可一边预览或录制，一边调整相机。两眼共用这组设置。滑块松开时写入，界面随后显示请求值和相机回读值。**Refresh readback** 可重新读取当前设置。
+Open **Live → Camera controls** to adjust both cameras together while previewing or recording. The app sends a new value when you release a slider, then displays both the requested value and the value reported by the camera. Click **Refresh readback** to query the current settings again.
 
-| 控件 | 本机范围 | 使用方法 |
+| Control | Range on the sample device | How it works |
 | --- | --- | --- |
-| 曝光模式 | **Auto**（2）、**Shutter priority**（4） | 自动模式由设备调节曝光与增益。选择快门优先后可手动调节下面两项。 |
-| 曝光时长 | 0.1～15.9 ms | 滑块按 0.1 ms 提交。设备会取近似值，例如请求 10.0 ms，本机回读 9.7 ms。曝光曲线显示随帧取得的实际读数。 |
-| 增益 | 100～787 | 使用 UVC 原始整数。本机未提供到 dB 或放大倍数的换算关系。 |
+| Exposure mode | **Auto** (2), **Shutter priority** (4) | Auto lets the device adjust exposure and gain. Shutter priority enables both manual controls below. |
+| Exposure time | 0.1–15.9 ms | The slider sends values in 0.1 ms steps. The device may approximate the request. For example, the sample device reported 9.7 ms for a 10.0 ms request. The chart shows the readings obtained for each frame. |
+| Gain | 100–787 | Raw UVC integer. The sample device provides no conversion to dB or a gain multiplier. |
 
-本机的缩放、旋转、亮度、对比度、背光补偿、色相、饱和度、锐度、白平衡、自动色相和电源频率均未观察到写入值生效。Gamma 无可用读数。扩展单元 4 的选择器含义未知。[UVC 协议说明](https://github.com/sean9061/xreal-air2ultra-camera/blob/main/docs/PROTOCOL.md#uvc-controls-video-control-interface-3)
+On the sample device, changing zoom, rotation, brightness, contrast, backlight compensation, hue, saturation, sharpness, white balance, auto hue, or power line frequency had no observable effect. Gamma returned no usable reading. The meanings of the selectors on extension unit 4 are unknown. [UVC protocol notes](https://github.com/sean9061/xreal-air2ultra-camera/blob/main/docs/PROTOCOL.md#uvc-controls-video-control-interface-3)
 
-## 2. 录制文件与字段
+## 2. Recording files and fields
 
-本文以采集器直接录制的 `data/first_capture/` 为例。这次录制包含 379 张单眼帧，其中 189 对成功配对，另有 6,389 条 IMU 样本。`mag.csv` 单独保存 2,608 条新磁场观测（约 408 Hz）。下表的路径均相对于该目录。[实采样例](data/first_capture)
+All examples use the local recording in `data/first_capture/`. Git excludes this directory. The session contains 379 individual frames, including 189 complete stereo pairs, and 6,389 IMU samples. A separate file, `mag.csv`, contains 2,608 new magnetic field measurements (about 408 Hz). All paths below are relative to the session directory.
 
-| 文件 | 由什么生成 | 读取方式 |
+| File | Contents | How to read it |
 | --- | --- | --- |
-| `cam0/*.pgm`、`cam1/*.pgm` | 按眼别把解扰后的像素放入原厂标定对应的图像坐标，保存为摆正的单眼灰度图。 | 二进制 PGM（P5），头部为 `P5\n480 640\n255\n`，随后是逐行的灰度像素。文件名为 **`<timestamp_device_ns>.pgm`**，如 `cam0/133034175563.pgm`。文件名中的数值和 IMU 的采样时间在同一条设备时间轴上。同眼时间戳重复时依次加 `_2`、`_3`，以 `frames.csv.filename` 为准。 |
-| `telemetry.bin` | 每个已保存帧的 640 字节原始遥测 | 按 `frames.csv.telemetry_offset` 定位后读 640 字节。两眼共用此文件。 |
-| `imu_reports.bin` | 每条有效采样的原始 HID 报告 | 用 `imu.csv` 或 `mag.csv` 的 `raw_offset` 和 `raw_bytes` 读取同一份报告。 |
-| `frames.csv` | 录制时为每张单眼图像写一行 | 图像路径、遥测偏移、设备及 Mac 时间，以及曝光时长。 |
-| `imu.csv` | 录制时为每条实测 IMU 写一行 | 设备及 Mac 时间、角速度、加速度、温度和原始报告索引。 |
-| `mag.csv` | 每次设备标记有效的新磁场观测写一行 | 报告时间、三轴磁场（µT）和原始报告索引。 |
-| `pairs.csv` | 采集器在线匹配同一序号的两眼 | 每个完整双目对一行，按两个行索引直接从 `frames.csv` 取左右帧。单眼帧仍可单独读取。 |
-| `factory_calibration.json` | 设备原厂标定 | 读取成功才写入。保留厂商模型、参数、命名和坐标约定。 |
-| `device.txt` | 停止录制时的设备与通道状态摘要 | 每行一个 `键 = 值`，包含设备信息、会话曝光控制快照和写盘错误。 |
+| `cam0/*.pgm`, `cam1/*.pgm` | One upright grayscale image per frame. Descrambled pixels use the image coordinates of the corresponding factory calibration. | Binary PGM (P5) with the header `P5\n480 640\n255\n` followed by grayscale pixels in row order. The filename is **`<timestamp_device_ns>.pgm`**, for example `cam0/133034175563.pgm`. This timestamp shares the IMU clock. Duplicate timestamps from the same camera get suffixes `_2`, `_3`, and so on. Use `frames.csv.filename` for the actual path. |
+| `telemetry.bin` | 640 raw telemetry bytes per saved frame | Seek to `frames.csv.telemetry_offset` and read 640 bytes. Both cameras share this file. |
+| `imu_reports.bin` | One raw HID report per valid IMU sample | Use `raw_offset` and `raw_bytes` from `imu.csv` or `mag.csv` to read the same report. |
+| `frames.csv` | One row per saved image | Image path, telemetry offset, device and Mac timestamps, and exposure time. |
+| `imu.csv` | One row per IMU sample | Device and Mac timestamps, angular velocity, acceleration, temperature, and a reference to the raw report. |
+| `mag.csv` | One row per valid magnetic field measurement flagged as new by the device | Report timestamps, three magnetic field components (µT), and a reference to the raw report. |
+| `pairs.csv` | One row per complete stereo pair, matched by sequence number during capture | Use the two row indices to retrieve the left and right frames from `frames.csv`. You can also read individual frames independently. |
+| `factory_calibration.json` | Factory calibration from the device | Present only if the app successfully reads the calibration. Preserves the vendor's models, parameters, names, and coordinate conventions. |
+| `device.txt` | Summary of device and stream status when recording stops | One `key = value` per line, including device details, a snapshot of exposure controls, and any write errors. |
 
-### 时间戳命名与时钟域
+### Timestamp names and clock domains
 
-时间戳按 **事件或用途 + 时钟域 + 单位** 命名。一次连续录制中，两个有效时间戳只要有相同的完整时钟域后缀，就可以直接相减，结果以 ns 表示。前缀说明相减的是哪两个事件。比较图像、惯性测量和磁场观测时，使用三张表同名的 `timestamp_device_ns` 列。
+Timestamp names follow the pattern **event or purpose + clock domain + unit**. Within one continuous recording, you can subtract any two valid timestamps that share the same complete clock domain suffix. The result is in nanoseconds. The prefixes identify the events you are comparing. To align images, IMU samples, and magnetic field measurements, use `timestamp_device_ns` in all three tables.
 
-| 时间戳后缀 | 时间轴与适用范围 | 哪些列可以比较 |
+| Suffix | Clock and scope | Comparable fields |
 | --- | --- | --- |
-| `_device_ns` | 同一副眼镜、同一次设备运行的共同时间轴 | `frames.csv.timestamp_device_ns` 记录帧标记，`imu.csv.timestamp_device_ns` 记录 IMU 采样，`mag.csv.timestamp_device_ns` 取自承载磁场观测的同一份 HID 报告。双目表在同名字段前加 `cam0_` 或 `cam1_`。每一行均有有效的设备时间，可从首行直接比较。 |
-| `_host_ns` | 同一台 Mac、同一次系统启动的单调时钟 | 两路的 `arrival_host_ns` 表示送达时间。相机的 `pts_host_ns` 是 PTS 的主机时钟表示，两路的 `estimated_host_ns` 是拟合值。单位和时间原点一致，记录的事件和估计误差各有区别。 |
-| `_avsession_ns` | 当前 AVFoundation 采集会话的时钟 | `pts_avsession_ns` 是视频 PTS。同一 PTS 换算到 Mac 单调时钟后写入 `pts_host_ns`。 |
+| `_device_ns` | Shared clock for one pair of glasses during a single power cycle | `frames.csv.timestamp_device_ns` marks a frame, `imu.csv.timestamp_device_ns` marks an IMU sample, and `mag.csv.timestamp_device_ns` comes from the HID report carrying the measurement. The stereo table adds `cam0_` or `cam1_` to the same field name. Every row has a valid device timestamp, including the first. |
+| `_host_ns` | Monotonic clock on one Mac during a single boot | `arrival_host_ns` records delivery time for the camera and IMU. The camera's `pts_host_ns` expresses its PTS on this clock. Both streams have a fitted `estimated_host_ns`. These fields share a unit and time origin, but describe different events and have different estimation errors. |
+| `_avsession_ns` | Clock of the current AVFoundation capture session | `pts_avsession_ns` is the video PTS. The app converts that same PTS to the Mac's monotonic clock for `pts_host_ns`. |
 
-单独看 `_ns` 只能判断单位。`exposure_duration_ns` 是一段时长。`raw_counter_u40_ns` 是随帧传来的 40 位相机计数，每 1,099.511627776 秒回绕一次。核对遥测的低四个字节时，取 `raw_counter_u40_ns & 0xffffffff` 即可得到低 32 位。
+The suffix `_ns` alone specifies only the unit. `exposure_duration_ns` is a duration. `raw_counter_u40_ns` is the 40-bit camera counter sent with each frame. It wraps every 1,099.511627776 seconds. To compare its low 32 bits with the first four telemetry bytes, use `raw_counter_u40_ns & 0xffffffff`.
 
-### `frames.csv` · 每行一张单眼图像
+### `frames.csv` · One row per image
 
-| 列名 | 来源、定义和单位 |
+| Column | Source, meaning, and units |
 | --- | --- |
-| `eye` | 遥测眼别。0 为左眼（`cam0/`），1 为右眼（`cam1/`）。 |
-| `seq` | 遥测里的 16 位双目对序号。长录制中会重复，结合时间定位。 |
-| `pts_avsession_ns` | AVFoundation 的帧呈现时间戳（PTS），单位 ns，属于采集会话时钟。 |
-| `pts_host_ns` | 将上述 PTS 换算到 Mac 单调时钟后的 ns。 |
-| `arrival_host_ns` | Mac 执行视频回调时记录的单调时钟，单位 ns，可用于分析送达延迟。 |
-| `estimated_host_ns` | 相机计数经在线时钟拟合得到的 Mac 时间估计，单位 ns。 |
-| `filename` | 相对于录制目录的实际 PGM 路径。 |
-| `telemetry_offset` | 遥测行在 `telemetry.bin` 中的起始字节偏移，首条从 0 开始。 |
-| `raw_counter_u40_ns` | 遥测行直接解码的低 40 位相机计数，单位 ns。 |
-| `timestamp_device_ns` | 帧遥测给出的完整设备时刻，通过时钟校验后写入，单位 ns，可直接和 `imu.csv.timestamp_device_ns` 相减。每张 PGM 以此值命名。 |
-| `exposure_duration_ns` | 曝光时长，单位 ns。有效值为正整数，读取失败或读数无效时为 `-1`。 |
+| `eye` | Camera ID from telemetry. 0 is left (`cam0/`) and 1 is right (`cam1/`). |
+| `seq` | 16-bit stereo sequence number from telemetry. It repeats in long recordings, so use it together with the timestamp. |
+| `pts_avsession_ns` | AVFoundation presentation timestamp (PTS) on the capture session clock, in ns. |
+| `pts_host_ns` | The same PTS converted to the Mac's monotonic clock, in ns. |
+| `arrival_host_ns` | Mac monotonic time at the video callback, in ns. Useful for analyzing delivery latency. |
+| `estimated_host_ns` | Estimated Mac time in ns, derived from the camera counter using a clock model fitted during capture. |
+| `filename` | Actual PGM path relative to the session directory. |
+| `telemetry_offset` | Starting byte offset of the telemetry row in `telemetry.bin`. The first row starts at 0. |
+| `raw_counter_u40_ns` | Low 40 bits of the camera counter decoded directly from telemetry, in ns. |
+| `timestamp_device_ns` | Full frame timestamp from telemetry, in ns, saved after clock validation. You can subtract `imu.csv.timestamp_device_ns` directly from it. This value determines the PGM filename. |
+| `exposure_duration_ns` | Exposure duration in ns. A positive integer indicates a valid reading. A value of `-1` indicates a failed read or invalid value. |
 
-缺失的 PTS 和尚未就绪的主机拟合以空单元格表示。计算相邻帧间隔或对齐图像与 IMU，均使用 `timestamp_device_ns`。
+Missing PTS values and host estimates that are not yet available appear as empty cells. Use `timestamp_device_ns` to compute frame intervals or align images with IMU samples.
 
-### `imu.csv` · 每行一条惯性测量
+### `imu.csv` · One row per IMU sample
 
-| 列名 | 来源、定义和单位 |
+| Column | Source, meaning, and units |
 | --- | --- |
-| `timestamp_device_ns` | 报告字节 4～11 中的设备采样时间，ns。 |
-| `arrival_host_ns` | macOS 对 HID 输入标记的主机单调时间，ns。系统未给时间时取回调时刻。 |
-| `estimated_host_ns` | 用设备时间拟合估计的 Mac 时间，ns，拟合尚未就绪时留空。 |
-| `gx_rad_s`、`gy_rad_s`、`gz_rad_s` | 分别为传感器 X、Y、Z 轴实测角速度，rad/s。 |
-| `ax_m_s2`、`ay_m_s2`、`az_m_s2` | 分别为传感器 X、Y、Z 轴实测加速度，m/s²。 |
-| `temperature_c` | 报告温度读数换算为 °C。 |
-| `raw_offset` | 此报告在 `imu_reports.bin` 中的起始偏移，字节。 |
-| `raw_bytes` | 此报告实际写入的字节数。 |
+| `timestamp_device_ns` | Device sample time from report bytes 4–11, in ns. |
+| `arrival_host_ns` | Mac monotonic timestamp assigned by macOS to the HID input, in ns. The app uses the callback time if macOS supplies no timestamp. |
+| `estimated_host_ns` | Mac time estimated from device time using the fitted clock model, in ns. Empty until the fit is ready. |
+| `gx_rad_s`, `gy_rad_s`, `gz_rad_s` | Measured angular velocity about the sensor's X, Y, and Z axes, in rad/s. |
+| `ax_m_s2`, `ay_m_s2`, `az_m_s2` | Measured acceleration along the sensor's X, Y, and Z axes, in m/s². |
+| `temperature_c` | Reported temperature converted to °C. |
+| `raw_offset` | Starting byte offset of this report in `imu_reports.bin`. |
+| `raw_bytes` | Number of bytes written for this report. |
 
-### `mag.csv` · 每行一条新的磁场观测
+### `mag.csv` · One row per new magnetic field measurement
 
-设备标记新观测（`p[62] == 1`）、报告字段完整且换算分母大于零时，`mag.csv` 写入一行。连续两条新观测可以有相同的数值。没有有效观测的会话只含表头。
+The app writes a row when the device flags a new measurement (`p[62] == 1`), all required fields are present, and the conversion denominator is positive. Consecutive new measurements can have identical values. If a session has no valid measurements, the file contains only the header.
 
-| 列名 | 来源、定义和单位 |
+| Column | Source, meaning, and units |
 | --- | --- |
-| `timestamp_device_ns` | 承载这次观测的 HID 报告的设备时间，ns，与对应的 `imu.csv` 行相同。磁力计的独立采样时刻未知。 |
-| `arrival_host_ns` | 同一报告到达 Mac 的单调时间，ns。 |
-| `estimated_host_ns` | 报告设备时间经 IMU 时钟拟合得到的 Mac 时间，ns。拟合尚未就绪时留空。 |
-| `mx_uT`、`my_uT`、`mz_uT` | 磁力计 X、Y、Z 轴的磁场分量，单位 µT。数值按报告轴序换算，未应用原厂旋转、硬铁或软铁校正。 |
-| `raw_offset`、`raw_bytes` | 该报告在 `imu_reports.bin` 的起始字节偏移及长度。与对应的 `imu.csv` 行一致。 |
+| `timestamp_device_ns` | Device time of the HID report carrying the measurement, in ns. It matches the corresponding `imu.csv` row. The magnetometer's own sampling instant is unknown. |
+| `arrival_host_ns` | Arrival time of the same report on the Mac's monotonic clock, in ns. |
+| `estimated_host_ns` | Mac time estimated from the report's device time using the IMU clock model, in ns. Empty until the fit is ready. |
+| `mx_uT`, `my_uT`, `mz_uT` | Magnetic field components along the magnetometer's X, Y, and Z axes, in µT. Values follow report axis order with no factory rotation, hard-iron correction, or soft-iron correction applied. |
+| `raw_offset`, `raw_bytes` | Starting byte offset and length of the report in `imu_reports.bin`. Both match the corresponding `imu.csv` row. |
 
-以下示例读取第一条磁场观测的设备时间和三轴分量。
+Run this example from the project root to read the device timestamp and three components of the first magnetic field measurement.
 
 ```python
 import csv
@@ -188,17 +198,17 @@ field_uT = tuple(float(row[k]) for k in ("mx_uT", "my_uT", "mz_uT"))
 print(row["timestamp_device_ns"], field_uT)  # 131702426479 (12.9882812, -84.6679688, -113.085938)
 ```
 
-### `pairs.csv` · 每行一个完整双目对
+### `pairs.csv` · One row per complete stereo pair
 
-做双目标定或计算视差时，按 `pairs.csv` 的两个索引直接取左右帧。**索引从 0 开始，按同一录制目录中 `frames.csv` 的原始数据行顺序计数，表头不计入。** 两眼共用行号，右眼可能排在左眼前面，中间也可能有其他帧。请先按索引取行，再做排序或筛选。
+For stereo calibration or disparity estimation, use the two indices in `pairs.csv` to look up the left and right frames. **Indices start at 0 and count data rows in the original order of `frames.csv` in the same session, excluding the header.** Both cameras share the row numbering. The right frame may come first, and other frames may appear between the two. Look up both rows before sorting or filtering.
 
-| 列名 | 含义 |
+| Column | Meaning |
 | --- | --- |
-| `cam0_frame_index` | 左眼在 `frames.csv` 中的数据行索引。 |
-| `cam1_frame_index` | 右眼在 `frames.csv` 中的数据行索引。 |
-| `cam0_timestamp_device_ns`、`cam1_timestamp_device_ns` | 分别等于所指左、右帧的 `timestamp_device_ns`，可用来核验索引或计算两眼的时间差。 |
+| `cam0_frame_index` | Row index of the left frame in `frames.csv`. |
+| `cam1_frame_index` | Row index of the right frame in `frames.csv`. |
+| `cam0_timestamp_device_ns`, `cam1_timestamp_device_ns` | Copies of `timestamp_device_ns` from the left and right rows, respectively. Use them to verify the indices or calculate the time difference between cameras. |
 
-在 `first_capture` 中，第一对图像的左眼索引为 2、右眼索引为 1。在项目根目录运行下面的代码，即可读出这两张图像的路径。每帧的 `seq`、曝光时长和其他字段也可以从同一行读取。
+The first pair in `first_capture` has left index 2 and right index 1. Run the following code from the project root to read both image paths. The same rows also contain `seq`, exposure duration, and the other frame fields.
 
 ```python
 import csv
@@ -217,48 +227,56 @@ assert right["timestamp_device_ns"] == pair["cam1_timestamp_device_ns"]
 print(left["filename"], right["filename"])  # cam0/131700842687.pgm cam1/131700859062.pgm
 ```
 
-### `factory_calibration.json` 与 `device.txt`
+### `factory_calibration.json` and `device.txt`
 
-| 标定分组 | 本机样例中的字段与解释 |
+| Calibration group | Fields on the sample device |
 | --- | --- |
-| `SLAM_camera.device_1/2` | `camera_model=fisheye624`，`resolution` 为宽、高，`fc` 为焦距、`cc` 为主点（像素），`kc` 为模型畸变系数。`imu_p_cam` 为平移（m），`imu_q_cam` 按厂商 JPL 顺序 `qx,qy,qz,qw`。两相机中心间距约 137.31 mm。原文另有 `rolling_shutter_time`，两眼均为 0。本机的左眼 `cam0` 对应 `device_1`，右眼 `cam1` 对应 `device_2`。 |
-| `IMU.device_1` | 包含加速度计与陀螺仪的偏置、比例、不正交参数、温度项、重力敏感项、`imu_intrinsics` 和 `imu_noises`。磁力计标定包括 `mag_bias`（偏置）、`scale_mag`（比例）、`skew_mag`（轴间不正交参数）和 `gyro_q_mag`（厂商定义的相对姿态）。 |
-| 其余顶层键 | `RGB_camera` 为 RGB 相机配置，`display` 和 `display_distortion` 为双屏几何及畸变，`FSN`、`glasses_version`、`last_modified_time` 为设备与标定标识。实际字段随设备而异。 |
+| `SLAM_camera.device_1/2` | `camera_model=fisheye624`. `resolution` lists width and height. `fc` holds focal lengths and `cc` the principal point, both in pixels. `kc` holds the distortion coefficients. `imu_p_cam` gives translation in meters. `imu_q_cam` uses the vendor's JPL quaternion order `qx,qy,qz,qw`. The camera centers are about 137.31 mm apart. Both cameras report `rolling_shutter_time` of 0. On this device, left `cam0` maps to `device_1` and right `cam1` to `device_2`. |
+| `IMU.device_1` | Accelerometer and gyroscope biases, scale factors, axis misalignment, temperature terms, gravity sensitivity, `imu_intrinsics`, and `imu_noises`. Magnetometer calibration includes `mag_bias` (bias), `scale_mag` (scale), `skew_mag` (axis misalignment), and `gyro_q_mag` (vendor-defined relative orientation). |
+| Other top-level keys | `RGB_camera` holds the RGB camera configuration. `display` and `display_distortion` describe the geometry and distortion of both displays. `FSN`, `glasses_version`, and `last_modified_time` identify the device and calibration. Fields vary by device. |
 
-`device.txt` 的 `record_start_device_ns` 和 `record_start_host_ns` 分别为首个录制帧的设备时间及回调主机时间。此后的帧和 IMU 都须同时满足这两个起点。首帧可能早于第一条保存的 IMU，跨起点的双目对只保留符合边界的单眼图。USB/HID、AVFoundation、型号、序列号、静态 ID 和 MCU/DP/DSP 固件字段描述设备与连接。`Brightness level` 和 `Display mode` 是显示控制。`Camera`、`IMU`、`Calibration` 为通道状态，`Recording error` 为空表示录制器未报告写盘错误。`PGM orientation` 记录图像方向和标定编号。`UVC AE mode` 与 `UVC gain` 分别是最近一次设置快照中的曝光模式和增益。`UVC exposure current/minimum/maximum/default (100 us)` 分别为查询时的当前值、最小值、最大值和默认值，原始单位 100 µs。`uvc_exposure_read_host_ns` 记录读取当前值后的 Mac 单调时间。设备或查询不可用时记录状态文字。
+In `device.txt`, `record_start_device_ns` and `record_start_host_ns` give the device timestamp and host callback time of the first recorded frame. Subsequent frames and IMU samples must meet both start time thresholds. The first frame can precede the first saved IMU sample. If a stereo pair straddles the start, the app saves only the frame that meets both thresholds.
 
-## 3. 帧时间戳、IMU 时间与曝光
+- The USB/HID, AVFoundation, model, serial number, static ID, and MCU/DP/DSP firmware fields describe the device and connection. `Brightness level` and `Display mode` describe the display settings.
+- `Camera`, `IMU`, and `Calibration` show the status of each channel. An empty `Recording error` means the recorder reported no write errors. `PGM orientation` records the image orientation and calibration IDs.
+- `UVC AE mode` and `UVC gain` show the exposure mode and gain from the latest settings snapshot. `UVC exposure current/minimum/maximum/default (100 us)` gives the current, minimum, maximum, and default exposure values at query time in units of 100 µs. `uvc_exposure_read_host_ns` records the Mac's monotonic time immediately after reading the current value. If the device or a query is unavailable, the app records a status message.
 
-### 图像与 IMU 的共同设备时间
+## 3. Frame timestamps, IMU timing, and exposure
 
-相机遥测的前 8 字节和 IMU 报告的字节 4～11 都直接提供 64 位设备时间，单位 ns。把两者分别按小端读出，即可在同一时间轴上比较。`raw_counter_u40_ns` 是相机设备时间的低 40 位。
+### Shared device time for images and IMU samples
 
-程序在开始录制前用近期 IMU 核验这个时间。视频 `pts_host_ns` 与最近一条 IMU 的 `arrival_host_ns` 相差小于 250 ms 时，把这个有符号时间差加到 IMU 设备时间，粗估视频时刻。相机给出的完整设备时间与粗估值相差小于 120 ms 才通过。Mac 时间用于校验，文件中保存眼镜给出的纳秒值。参考短暂缺失时可依据已确认的计数连续性继续录制。遇到长间断或冲突时，等待再次确认。若 IMU 时钟倒退或已确认的周期对应关系改变，录制器停止写入，原因见 `device.txt` 的 `Recording error`。
+The first eight bytes of camera telemetry and bytes 4–11 of each IMU report both contain a 64-bit device timestamp in nanoseconds. Read them as little-endian integers to compare them directly on the same timeline. `raw_counter_u40_ns` holds the low 40 bits of the camera timestamp.
 
-**时间对齐示例。** `seq=42` 的左眼帧标记为 133,034,175,563 ns，对应 `cam0/133034175563.pgm`。下表按设备时间排列这对图像与相邻的两条 IMU 样本。
+Before recording starts, the app checks the camera timestamp against a recent IMU sample. It computes the signed difference between the video's `pts_host_ns` and the latest IMU sample's `arrival_host_ns`. If the absolute difference is less than 250 ms, it adds the signed difference to the IMU device timestamp to estimate the frame time. The camera's full device timestamp passes the check only if it differs from the estimate by less than 120 ms. The app uses Mac time for this check and saves the nanosecond value reported by the glasses.
 
-| 事件 | `timestamp_device_ns`（ns） | 相对左眼帧标记 |
+If the IMU reference briefly becomes unavailable, the app can keep recording while the camera counter remains consistent with the last verified reference. After a long gap or a conflicting reading, it waits for another successful check. If the IMU clock moves backward or the verified mapping between the unwrapped camera counter and device time changes, the recorder stops writing and logs the reason in `Recording error` in `device.txt`.
+
+**Alignment example.** The left frame with `seq=42` has a timestamp of 133,034,175,563 ns and the path `cam0/133034175563.pgm`. The table lists the stereo pair and the two surrounding IMU samples in device time order.
+
+| Event | `timestamp_device_ns` (ns) | Relative to the left frame |
 | --- | ---: | ---: |
-| 前一条 IMU 采样 | 133,033,424,979 | −750.584 µs |
-| 左眼帧标记（cam0） | 133,034,175,563 | 0 |
-| 右眼帧标记（cam1） | 133,034,191,896 | +16.333 µs |
-| 后一条 IMU 采样 | 133,034,423,979 | +248.416 µs |
+| Previous IMU sample | 133,033,424,979 | −750.584 µs |
+| Left frame (cam0) | 133,034,175,563 | 0 |
+| Right frame (cam1) | 133,034,191,896 | +16.333 µs |
+| Next IMU sample | 133,034,423,979 | +248.416 µs |
 
-示例中，前一条 IMU 样本比左眼帧早 750.584 µs，后一条晚 248.416 µs。两眼共享 `seq`，右眼帧标记比左眼晚 16.333 µs。
+The preceding IMU sample is 750.584 µs before the left frame and the next sample is 248.416 µs after it. Both frames have the same `seq`. The right frame starts 16.333 µs after the left.
 
-### 曝光时长与帧标记
+### Exposure duration and frame timestamps
 
-Mac 收到一张单眼图像后，在该帧的 AVFoundation 回调内完成图像解码，随即读取帧附件中的 EXIF 曝光时长。附件缺失或无效时，采集器在同一次回调内查询 UVC 当前曝光设置，再将帧交给录制器。自动曝光可能在图像曝光与查询之间改变，因此控制读数只能反映查询时的设置。用户操作占用 UVC 接口且帧附件缺失时，该帧的曝光时长记为 `-1`。有效时长以 ns 写入 `frames.csv.exposure_duration_ns`，未取得有效值时写 `-1`。[相机回调](src/camera.mm) · [曝光读取](src/exposure.mm)
+When the Mac receives a frame, the AVFoundation callback decodes the image and immediately reads the EXIF exposure duration from the frame attachments. If that value is missing or invalid, the app queries the current UVC exposure setting in the same callback before passing the frame to the recorder. Automatic exposure can change between the exposure and the query, so this fallback reflects the setting at query time only.
 
-**帧标记与曝光的关系。** 根据相机–IMU 同步标定，`frames.csv` 中每张单眼帧的 `timestamp_device_ns` 标记该眼传感器**整帧开始曝光**的设备时刻。两眼均使用全局快门，同一传感器的所有像素同时开始、同时结束曝光。记帧标记为 `T`，有效的 `exposure_duration_ns` 为 `E`，则整帧的曝光中点为 `T + E/2`，结束时刻为 `T + E`。
+The app writes valid durations to `frames.csv.exposure_duration_ns` in nanoseconds. It writes `-1` if no valid reading is available, including when the frame has no exposure metadata and a user action occupies the UVC interface. [Camera callback](src/camera.mm) · [Exposure reader](src/exposure.mm)
 
-![整帧曝光时间轴：first_capture 左眼第 42 号帧的所有像素在帧标记 T 同时开始曝光，2 ms 后到达中点，4 ms 后同时结束曝光](docs/exposure-timeline.svg)
+**What the frame timestamp marks.** Camera–IMU synchronization calibration places each frame's `timestamp_device_ns` in `frames.csv` at the **start of exposure for the entire sensor** of that camera. Both cameras use a global shutter. All pixels on a given sensor start and finish exposure together. Given frame timestamp `T` and a valid `exposure_duration_ns` of `E`, the exposure midpoint is `T + E/2` and the end is `T + E`.
 
-**相机与 IMU 的标定偏移。** 在上述曝光起点约定下，本机标定得到的 `offset_video_imu` 约为 **−1.117089 ms**。左右目转换默认都在 `config.json` 中写入 `"offset_video_imu": -1117089`（ns）。`sensor_data.csv` 保存各传感器原始的 `timestamp_device_ns`。EIS 读取后，将该偏移加到每条 IMU 时间戳上，即将 IMU 采样时刻前移 1,117,089 ns，再与图像曝光中点对齐。[转换脚本](scripts/convert_to_autosync2.py)
+![Exposure timeline for the left frame with seq=42 in first_capture. All pixels start at T, reach the midpoint 2 ms later, and finish 4 ms after T.](docs/exposure-timeline.en.svg)
 
-## 4. 从原始字节读取设备时间
+**Camera–IMU calibration offset.** With the frame timestamp at the start of exposure, the calibrated `offset_video_imu` on the sample device is approximately **−1.117089 ms**. By default, the conversion script writes `"offset_video_imu": -1117089` (ns) to `config.json` for either camera. `sensor_data.csv` retains each sensor's original `timestamp_device_ns`. Electronic image stabilization (EIS) adds this offset to each IMU timestamp, shifting the sample 1,117,089 ns earlier before aligning it with the image's exposure midpoint. [Conversion script](scripts/convert_to_autosync2.py)
 
-在项目根目录运行以下示例，从 `telemetry.bin` 读取一张左眼图的设备时间，再从 `imu_reports.bin` 读取它之前最近一条惯性样本的设备时间。
+## 4. Reading device timestamps from raw bytes
+
+Run this example from the project root to read a left frame's device timestamp from `telemetry.bin` and the device timestamp of the closest preceding IMU sample from `imu_reports.bin`.
 
 ```python
 import csv
@@ -282,7 +300,8 @@ with (d / "imu_reports.bin").open("rb") as f:
 print(int.from_bytes(p[4:12], "little"))  # 133033424979
 ```
 
-双目解扰、IMU 和标定读取参考了社区驱动。本文的遥测偏移均对应本机 AVFoundation 原生 YUY2 输出的字节顺序。[myXreal](https://github.com/mazeasdamien/myXreal) · [macOS 相机协议](https://github.com/sean9061/xreal-air2ultra-camera/blob/main/docs/PROTOCOL.md) · [ar-drivers-rs](https://github.com/badicsalex/ar-drivers-rs/blob/master/src/nreal_air.rs) · [XRealDesk](https://github.com/PlunderStruck/XRealDesk) · [Apple 采集会话时钟](https://developer.apple.com/documentation/avfoundation/avcapturesession/synchronizationclock)
+The stereo descrambler, IMU decoder, and calibration reader draw on community drivers. All telemetry offsets here refer to the byte order of native YUY2 buffers delivered by AVFoundation on the sample Mac. [myXreal](https://github.com/mazeasdamien/myXreal) · [macOS camera protocol](https://github.com/sean9061/xreal-air2ultra-camera/blob/main/docs/PROTOCOL.md) · [ar-drivers-rs](https://github.com/badicsalex/ar-drivers-rs/blob/master/src/nreal_air.rs) · [XRealDesk](https://github.com/PlunderStruck/XRealDesk) · [Apple capture session clock](https://developer.apple.com/documentation/avfoundation/avcapturesession/synchronizationclock)
 
 ## Contact information
+
 Hanjie Luo [luohanjie@gmail.com](mailto:luohanjie@gmail.com)

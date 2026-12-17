@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="302" viewBox="0 0 820 302" role="img" aria-labelledby="title desc">
+  <title id="title">From a single macOS video buffer to two files</title>
+  <desc id="desc">Read 1,280 bytes from each of the first 240 rows. Descramble and orient the pixels to save a PGM. Append the first 640 bytes of the last row to telemetry.bin. Each row in frames.csv links an image path to its telemetry offset.</desc>
+  <rect width="820" height="302" rx="12" fill="#f7f9fc"/>
+  <g font-family="system-ui, 'PingFang SC', sans-serif" fill="#182b3e">
+    <text x="24" y="34" font-size="21" font-weight="650">Image and telemetry in a single frame</text>
+    <text x="24" y="61" font-size="15">AVFoundation delivers one native 640 × 241 YUY2 buffer at a time. Rows are numbered from 0.</text>
+    <rect x="24" y="84" width="316" height="92" rx="6" fill="#dceef2" stroke="#82b5c1"/>
+    <text x="41" y="115" font-size="18" font-weight="600">Rows 0–239 · Image data</text>
+    <text x="41" y="145" font-size="15">240 × 1,280 bytes = 307,200 bytes</text>
+    <rect x="24" y="188" width="316" height="64" rx="6" fill="#f8e9d7" stroke="#d5ac75"/>
+    <text x="41" y="214" font-size="17" font-weight="600">Row 240 · First 640 bytes</text>
+    <text x="41" y="238" font-size="15">Timestamp, sequence, camera ID</text>
+    <g fill="none" stroke="#62788a" stroke-width="2">
+      <path d="M351 130H415m-8 -5 8 5 -8 5 M351 221H415m-8 -5 8 5 -8 5"/>
+    </g>
+    <text x="437" y="117" font-size="17" font-weight="600">Descramble and orient → PGM</text>
+    <text x="437" y="146" font-size="15">480 × 640, 8-bit grayscale, one file per frame</text>
+    <text x="437" y="214" font-size="17" font-weight="600">Append in arrival order → telemetry.bin</text>
+    <text x="437" y="239" font-size="15">640 bytes per saved frame from either camera</text>
+    <text x="24" y="283" font-size="15">Each frames.csv row links the image path (filename) to its telemetry (telemetry_offset).</text>
+  </g>
+</svg>
